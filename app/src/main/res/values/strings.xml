@@ -99,6 +99,7 @@
     <string name="settings_model_small_desc">Genauer, braucht mehr Speicher und Zeit</string>
     <string name="settings_model_base_desc">Schneller, weniger genau</string>
     <string name="settings_model_turbo_desc">Am genauesten, braucht am meisten Speicher und Zeit</string>
+    <string name="settings_model_parakeet_desc">Schnell und genau, eigene Engine mit automatischer Sprache</string>
     <string name="settings_model_download">Laden</string>
     <string name="settings_model_delete">Modell löschen</string>
     <string name="settings_model_active">Aktives Modell</string>
@@ -135,6 +136,8 @@
     <string name="settings_delete_all">Alles löschen</string>
     <string name="settings_delete_all_confirm_title">Alle Daten löschen?</string>
     <string name="settings_delete_all_confirm_text">Alle Transkripte und Audiodateien werden endgültig gelöscht. Das Modell bleibt erhalten.</string>
+    <string name="settings_language_parakeet_hint">Parakeet erkennt die Sprache automatisch.</string>
+    <string name="settings_model_attribution">Sprachmodelle: whisper.cpp (MIT) · NVIDIA Parakeet TDT 0.6B v3 (CC BY 4.0)</string>
     <string name="settings_privacy_note">Alles bleibt auf diesem Gerät. Netzwerk wird nur für Modelldownload und Updates genutzt.</string>
     <string name="settings_incognito_title">Inkognito-Wiedergabe</string>
     <string name="settings_incognito_text">Audio läuft ausschließlich im eigenen Player. WhatsApp erfährt nichts von der Wiedergabe, Absender sehen keinen blauen Mikrofon-Haken.</string>
@@ -167,6 +170,9 @@
     <string name="onboarding_download_button">Modell laden (%1$s)</string>
     <string name="onboarding_download_button_multi">Modelle laden (%1$s)</string>
     <string name="onboarding_downloading">Download läuft … %1$d %%</string>
+    <string name="onboarding_model_title">Sprachmodell</string>
+    <string name="onboarding_model_option">%1$s · %2$s MB</string>
+    <string name="onboarding_model_recommended">Empfohlen: deutlich schneller</string>
     <string name="onboarding_base_option">Auch Base-Modell laden (%1$s)</string>
     <string name="onboarding_base_downloading">Base-Modell wird zusätzlich geladen … %1$d %%</string>
     <string name="onboarding_base_failed">Base-Modell konnte nicht geladen werden – später in den Einstellungen erneut versuchen.</string>

@@ -123,7 +123,7 @@ class HistoryRepositoryTest {
     @Test
     fun `soundless result is stored as null transcript`() = runTest {
         val id = repository.insert(entry(createdAt = 1000, hash = "a", transcript = null))
-        repository.complete(id, transcript = "   ", language = "de", model = dev.fynnjs.transcriber.domain.model.WhisperModel.BASE, durationMs = 1234)
+        repository.complete(id, transcript = "   ", language = "de", model = dev.fynnjs.transcriber.domain.model.SpeechModel.BASE, durationMs = 1234)
 
         val reloaded = repository.get(id)
         assertEquals(TranscriptionStatus.DONE, reloaded?.status)
@@ -149,7 +149,7 @@ class HistoryRepositoryTest {
             id,
             transcript = "Erste Worte und mehr",
             language = "de",
-            model = dev.fynnjs.transcriber.domain.model.WhisperModel.SMALL,
+            model = dev.fynnjs.transcriber.domain.model.SpeechModel.SMALL,
             durationMs = 1234,
         )
 

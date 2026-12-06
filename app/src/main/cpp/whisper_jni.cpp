@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "whisper.h"
+#include "parakeet.h"
 #if defined(TRANSCRIBER_GGML_BACKEND_DL)
 #include "ggml-backend.h"
 #endif
@@ -161,6 +162,96 @@ void load_dynamic_backends() {
 #else
 void load_dynamic_backends() {}
 #endif
+
+// ---------------------------------------------------------------------------------------------
+// Parakeet
+// ---------------------------------------------------------------------------------------------
+
+struct ParakeetHandle {
+    parakeet_context * ctx = nullptr;
+    std::atomic<bool> canceled{false};
+
+    JavaVM * vm = nullptr;
+    jobject listener = nullptr;
+    jmethodID on_progress = nullptr;
+
+    // Input length in 10 ms units and the last reported percentage, so the bar stays monotonic.
+    int total_cs = 0;
+    int last_progress = 0;
+};
+
+ParakeetHandle * parakeet_from_handle(jlong handle) {
+    return reinterpret_cast<ParakeetHandle *>(handle);
+}
+
+void parakeet_report_progress(ParakeetHandle * handle, int progress) {
+    if (handle->listener == nullptr || handle->on_progress == nullptr) {
+        return;
+    }
+    bool did_attach = false;
+    JNIEnv * env = attach_env(handle->vm, &did_attach);
+    if (env == nullptr) {
+        return;
+    }
+    env->CallVoidMethod(handle->listener, handle->on_progress, static_cast<jint>(progress));
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+    }
+    if (did_attach) {
+        handle->vm->DetachCurrentThread();
+    }
+}
+
+void parakeet_emit_progress(ParakeetHandle * handle, int progress) {
+    const int clamped = progress < 0 ? 0 : (progress > 99 ? 99 : progress);
+    if (clamped <= handle->last_progress) {
+        return;
+    }
+    handle->last_progress = clamped;
+    parakeet_report_progress(handle, clamped);
+}
+
+/** Concatenates all segments decoded so far and trims surrounding whitespace. */
+std::string parakeet_collect_text(parakeet_context * ctx) {
+    std::string text;
+    const int segment_count = parakeet_full_n_segments(ctx);
+    for (int i = 0; i < segment_count; ++i) {
+        const char * segment = parakeet_full_get_segment_text(ctx, i);
+        if (segment != nullptr) {
+            text += segment;
+        }
+    }
+    const auto first = text.find_first_not_of(" \t\n\r");
+    if (first == std::string::npos) {
+        return "";
+    }
+    const auto last = text.find_last_not_of(" \t\n\r");
+    return text.substr(first, last - first + 1);
+}
+
+void parakeet_on_progress(
+        parakeet_context * /*ctx*/,
+        parakeet_state * /*state*/,
+        int progress,
+        void * user_data) {
+    auto * handle = static_cast<ParakeetHandle *>(user_data);
+    if (handle != nullptr) {
+        parakeet_emit_progress(handle, progress);
+    }
+}
+
+bool parakeet_encoder_begin(
+        parakeet_context * /*ctx*/,
+        parakeet_state * /*state*/,
+        void * user_data) {
+    auto * handle = static_cast<ParakeetHandle *>(user_data);
+    return handle == nullptr || !handle->canceled.load();
+}
+
+bool parakeet_abort(void * user_data) {
+    auto * handle = static_cast<ParakeetHandle *>(user_data);
+    return handle != nullptr && handle->canceled.load();
+}
 
 }  // namespace
 
@@ -333,5 +424,129 @@ Java_dev_fynnjs_transcriber_whisper_WhisperContext_nativeTranscribe(
     jobjectArray output = env->NewObjectArray(2, string_class, nullptr);
     env->SetObjectArrayElement(output, 0, env->NewStringUTF(text.c_str()));
     env->SetObjectArrayElement(output, 1, env->NewStringUTF(detected.c_str()));
+    return output;
+}
+
+extern "C" JNIEXPORT jlong JNICALL
+Java_dev_fynnjs_transcriber_parakeet_ParakeetContext_nativeInit(
+        JNIEnv * env, jclass /*clazz*/, jstring model_path) {
+    if (model_path == nullptr) {
+        return 0;
+    }
+    const char * path = env->GetStringUTFChars(model_path, nullptr);
+    if (path == nullptr) {
+        return 0;
+    }
+
+    load_dynamic_backends();
+
+    auto * handle = new ParakeetHandle();
+    handle->vm = java_vm(env);
+    parakeet_log_set(log_callback, nullptr);
+
+    parakeet_context_params context_params = parakeet_context_default_params();
+    context_params.use_gpu = false;
+
+    LOGI("Loading Parakeet model %s", path);
+    handle->ctx = parakeet_init_from_file_with_params(path, context_params);
+    env->ReleaseStringUTFChars(model_path, path);
+
+    if (handle->ctx == nullptr) {
+        LOGE("Failed to load Parakeet model");
+        delete handle;
+        return 0;
+    }
+    return reinterpret_cast<jlong>(handle);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_dev_fynnjs_transcriber_parakeet_ParakeetContext_nativeFree(
+        JNIEnv * /*env*/, jclass /*clazz*/, jlong handle_ptr) {
+    auto * handle = parakeet_from_handle(handle_ptr);
+    if (handle == nullptr) {
+        return;
+    }
+    if (handle->ctx != nullptr) {
+        parakeet_free(handle->ctx);
+    }
+    delete handle;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_dev_fynnjs_transcriber_parakeet_ParakeetContext_nativeCancel(
+        JNIEnv * /*env*/, jclass /*clazz*/, jlong handle_ptr) {
+    auto * handle = parakeet_from_handle(handle_ptr);
+    if (handle != nullptr) {
+        handle->canceled.store(true);
+    }
+}
+
+extern "C" JNIEXPORT jobjectArray JNICALL
+Java_dev_fynnjs_transcriber_parakeet_ParakeetContext_nativeTranscribe(
+        JNIEnv * env,
+        jclass /*clazz*/,
+        jlong handle_ptr,
+        jfloatArray samples,
+        jint threads,
+        jobject listener) {
+    auto * handle = parakeet_from_handle(handle_ptr);
+    if (handle == nullptr || handle->ctx == nullptr || samples == nullptr) {
+        return nullptr;
+    }
+
+    const jsize count = env->GetArrayLength(samples);
+    if (count <= 0) {
+        return nullptr;
+    }
+    std::vector<float> pcm(static_cast<size_t>(count));
+    env->GetFloatArrayRegion(samples, 0, count, pcm.data());
+
+    handle->canceled.store(false);
+    handle->last_progress = 0;
+    // Input is 16 kHz mono, so one 10 ms unit is 160 samples.
+    handle->total_cs = count / 160;
+    handle->listener = nullptr;
+    handle->on_progress = nullptr;
+    if (listener != nullptr) {
+        handle->listener = env->NewGlobalRef(listener);
+        jclass listener_class = env->GetObjectClass(listener);
+        handle->on_progress = env->GetMethodID(listener_class, "onProgress", "(I)V");
+        env->DeleteLocalRef(listener_class);
+    }
+
+    parakeet_full_params params = parakeet_full_default_params(PARAKEET_SAMPLING_GREEDY);
+    params.n_threads = static_cast<int>(threads);
+    params.no_context = true;
+    params.audio_ctx = 0;
+    params.progress_callback = parakeet_on_progress;
+    params.progress_callback_user_data = handle;
+    params.encoder_begin_callback = parakeet_encoder_begin;
+    params.encoder_begin_callback_user_data = handle;
+    params.abort_callback = parakeet_abort;
+    params.abort_callback_user_data = handle;
+
+    LOGI("Parakeet transcribing %d samples", static_cast<int>(count));
+    parakeet_report_progress(handle, 0);
+
+    const int result = parakeet_full(handle->ctx, params, pcm.data(), static_cast<int>(pcm.size()));
+
+    if (handle->listener != nullptr) {
+        env->DeleteGlobalRef(handle->listener);
+        handle->listener = nullptr;
+        handle->on_progress = nullptr;
+    }
+
+    if (result != 0) {
+        LOGE("parakeet_full failed with %d", result);
+        return nullptr;
+    }
+
+    const std::string text = parakeet_collect_text(handle->ctx);
+
+    jclass string_class = env->FindClass("java/lang/String");
+    jobjectArray output = env->NewObjectArray(2, string_class, nullptr);
+    env->SetObjectArrayElement(output, 0, env->NewStringUTF(text.c_str()));
+    // Parakeet v3 detects the language on its own; the app shows this as "Automatisch".
+    env->SetObjectArrayElement(output, 1, env->NewStringUTF("auto"));
     return output;
 }

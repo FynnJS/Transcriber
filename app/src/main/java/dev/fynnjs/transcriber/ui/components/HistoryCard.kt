@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import dev.fynnjs.transcriber.R
 import dev.fynnjs.transcriber.domain.model.HistoryEntry
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.ui.theme.TranscriberTheme
 import dev.fynnjs.transcriber.ui.util.formatDuration
 
@@ -157,7 +157,7 @@ internal fun sampleEntry(
     audioHash = "abc",
     transcript = transcript,
     language = "de",
-    modelUsed = WhisperModel.SMALL.id,
+    modelUsed = SpeechModel.SMALL.id,
     status = status,
     label = label,
 )

@@ -1,8 +1,14 @@
 package dev.fynnjs.transcriber.ui.screens.onboarding
 
+import dev.fynnjs.transcriber.domain.model.AppSettings
+import dev.fynnjs.transcriber.domain.model.AudioRetention
 import dev.fynnjs.transcriber.domain.model.ModelState
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
+import dev.fynnjs.transcriber.domain.model.ThemeMode
+import dev.fynnjs.transcriber.domain.model.TranscriptRetention
+import dev.fynnjs.transcriber.domain.model.TranscriptionLanguage
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
+import dev.fynnjs.transcriber.domain.repository.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,45 +42,87 @@ class OnboardingViewModelTest {
     @Test
     fun downloadWithBaseRequestsDefaultAndBaseModel() = runTest(dispatcher) {
         val repository = RecordingModelRepository()
-        val viewModel = OnboardingViewModel(repository)
+        val settings = RecordingSettingsRepository()
+        val viewModel = OnboardingViewModel(repository, settings)
 
         viewModel.download(includeBase = true)
 
-        assertEquals(listOf(WhisperModel.SMALL, WhisperModel.BASE), repository.downloads)
+        assertEquals(listOf(SpeechModel.SMALL, SpeechModel.BASE), repository.downloads)
+        assertEquals(listOf(SpeechModel.SMALL), settings.models)
     }
 
     @Test
     fun downloadWithoutBaseRequestsOnlyDefaultModel() = runTest(dispatcher) {
         val repository = RecordingModelRepository()
-        val viewModel = OnboardingViewModel(repository)
+        val viewModel = OnboardingViewModel(repository, RecordingSettingsRepository())
 
         viewModel.download(includeBase = false)
 
-        assertEquals(listOf(WhisperModel.SMALL), repository.downloads)
+        assertEquals(listOf(SpeechModel.SMALL), repository.downloads)
+    }
+
+    @Test
+    fun selectingParakeetDownloadsAndActivatesIt() = runTest(dispatcher) {
+        val repository = RecordingModelRepository()
+        val settings = RecordingSettingsRepository()
+        val viewModel = OnboardingViewModel(repository, settings)
+
+        viewModel.selectModel(SpeechModel.PARAKEET_V3)
+        viewModel.download(includeBase = true)
+
+        assertEquals(listOf(SpeechModel.PARAKEET_V3), repository.downloads)
+        assertEquals(listOf(SpeechModel.PARAKEET_V3), settings.models)
     }
 
     private class RecordingModelRepository : ModelRepository {
 
         private val modelStates = MutableStateFlow(
-            WhisperModel.entries.associateWith { ModelState.NotDownloaded },
+            SpeechModel.entries.associateWith { ModelState.NotDownloaded },
         )
 
-        val downloads = mutableListOf<WhisperModel>()
+        val downloads = mutableListOf<SpeechModel>()
 
-        override val states: StateFlow<Map<WhisperModel, ModelState>> = modelStates.asStateFlow()
+        override val states: StateFlow<Map<SpeechModel, ModelState>> = modelStates.asStateFlow()
 
-        override fun state(model: WhisperModel): ModelState = modelStates.value.getValue(model)
+        override fun state(model: SpeechModel): ModelState = modelStates.value.getValue(model)
 
-        override fun isReady(model: WhisperModel): Boolean = state(model).isReady
+        override fun isReady(model: SpeechModel): Boolean = state(model).isReady
 
-        override fun modelFile(model: WhisperModel): File = File(model.fileName)
+        override fun modelFile(model: SpeechModel): File = File(model.fileName)
 
         override suspend fun refresh() = Unit
 
-        override fun download(model: WhisperModel) {
+        override fun download(model: SpeechModel) {
             downloads += model
         }
 
-        override fun delete(model: WhisperModel) = Unit
+        override fun delete(model: SpeechModel) = Unit
+    }
+
+    private class RecordingSettingsRepository : SettingsRepository {
+
+        private val settingsFlow = MutableStateFlow(AppSettings())
+
+        val models = mutableListOf<SpeechModel>()
+
+        override val settings: StateFlow<AppSettings> = settingsFlow.asStateFlow()
+
+        override suspend fun current(): AppSettings = settingsFlow.value
+
+        override suspend fun setModel(model: SpeechModel) {
+            models += model
+        }
+
+        override suspend fun setTheme(theme: ThemeMode) = Unit
+
+        override suspend fun setLanguage(language: TranscriptionLanguage) = Unit
+
+        override suspend fun setAudioRetention(retention: AudioRetention) = Unit
+
+        override suspend fun setTranscriptRetention(retention: TranscriptRetention) = Unit
+
+        override suspend fun setAppLock(enabled: Boolean) = Unit
+
+        override suspend fun setSecureScreen(enabled: Boolean) = Unit
     }
 }

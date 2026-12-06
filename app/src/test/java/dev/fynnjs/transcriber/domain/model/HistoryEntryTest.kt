@@ -55,7 +55,7 @@ class HistoryEntryTest {
         audioHash = "hash",
         transcript = transcript,
         language = "de",
-        modelUsed = WhisperModel.SMALL.id,
+        modelUsed = SpeechModel.SMALL.id,
         status = status,
         partialTranscript = partialTranscript,
     )

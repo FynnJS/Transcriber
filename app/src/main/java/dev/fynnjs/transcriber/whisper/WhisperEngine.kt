@@ -1,7 +1,10 @@
 package dev.fynnjs.transcriber.whisper
 
 import dev.fynnjs.transcriber.audio.PcmAudio
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
+import dev.fynnjs.transcriber.speech.TranscriptMerger
+import dev.fynnjs.transcriber.speech.TranscriptionException
+import dev.fynnjs.transcriber.speech.TranscriptionResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -24,17 +27,17 @@ import javax.inject.Singleton
 class WhisperEngine @Inject constructor() {
 
     private val mutex = Mutex()
-    private var loadedModel: WhisperModel? = null
+    private var loadedModel: SpeechModel? = null
     private var context: WhisperContext? = null
 
     suspend fun transcribe(
-        model: WhisperModel,
+        model: SpeechModel,
         modelFile: File,
         audio: PcmAudio,
         language: String,
         onProgress: (Int) -> Unit,
         onPartial: suspend (String) -> Unit = {},
-    ): WhisperResult = mutex.withLock {
+    ): TranscriptionResult = mutex.withLock {
         val ctx = ensureLoaded(model, modelFile)
         ctx.resetCancel()
         withContext(Dispatchers.Default) {
@@ -77,10 +80,10 @@ class WhisperEngine @Inject constructor() {
             samples: FloatArray,
             language: String,
             onProgress: (Int) -> Unit,
-        ) -> WhisperResult,
-    ): WhisperResult {
+        ) -> TranscriptionResult,
+    ): TranscriptionResult {
         val chunks = TranscriptChunks.plan(samples.size)
-        if (chunks.isEmpty()) throw WhisperException("No audio samples")
+        if (chunks.isEmpty()) throw TranscriptionException("No audio samples")
 
         val streaming = chunks.size > 1
         var transcript = ""
@@ -122,7 +125,7 @@ class WhisperEngine @Inject constructor() {
         if (detectedLanguage == LANGUAGE_UNKNOWN && language != LANGUAGE_AUTO && language.isNotBlank()) {
             detectedLanguage = language
         }
-        return WhisperResult(text = transcript.trim(), language = detectedLanguage)
+        return TranscriptionResult(text = transcript.trim(), language = detectedLanguage)
     }
 
     /** Maps the progress inside one window onto the whole message; 100 belongs to the service. */
@@ -132,7 +135,7 @@ class WhisperEngine @Inject constructor() {
         return (decoded * 100 / totalSamples).coerceIn(0, 99)
     }
 
-    private suspend fun ensureLoaded(model: WhisperModel, modelFile: File): WhisperContext {
+    private suspend fun ensureLoaded(model: SpeechModel, modelFile: File): WhisperContext {
         val existing = context
         if (existing != null && loadedModel == model && modelFile.isFile) {
             return existing

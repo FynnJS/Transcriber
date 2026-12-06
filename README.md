@@ -8,14 +8,16 @@ GitHub.
 ## Funktionen
 
 - Teilen-Ziel für `audio/*`: schlankes Bottom-Sheet-Overlay, eine Nachricht pro Vorgang
-- Transkription on-device mit whisper.cpp (Modelle *small* als Standard, *base* als
-  Schnell-Option, *large-v3-turbo* als Genauigkeits-Option für Deutsch; *base* optional
-  schon im Onboarding mitladbar, *large-v3-turbo* in den Einstellungen; Spracherkennung
-  automatisch oder Deutsch)
-- Live-Vorschau: bei längeren Nachrichten wächst das Transkript schon während der
-  Transkription mit (überlappende 10-Sekunden-Fenster); der fertige Text entsteht aus
-  denselben Fenstern, springt am Ende nicht um und bereinigt doppelte Wörter und falsche
-  Satzzeichen an den Fenstergrenzen
+- Transkription on-device mit zwei Engines: whisper.cpp (*small* als Standard, *base* als
+  Schnell-Option, *large-v3-turbo* als Genauigkeits-Option für Deutsch) und NVIDIA
+  Parakeet TDT 0.6B v3 für Tempo und Genauigkeit; im Onboarding wahlweise *small* oder
+  *Parakeet V3* als Startmodell, *base* zusätzlich, *large-v3-turbo* in den Einstellungen;
+  Spracherkennung automatisch oder Deutsch (Parakeet erkennt die Sprache selbst)
+- Live-Vorschau: bei Whisper wächst das Transkript in überlappenden 10-Sekunden-Fenstern
+  mit, der fertige Text entsteht aus denselben Fenstern, springt am Ende nicht um und
+  bereinigt doppelte Wörter und falsche Satzzeichen an den Fenstergrenzen; Parakeet rechnet
+  in 30-Sekunden-Fenstern mit 2 s Überlappung (ohne Whispers festes 30-s-Padding) und meldet
+  nach jedem Fenster Fortschritt und den gewachsenen Text
 - Modell je Nachricht in der Detailansicht wählbar – ein fehlendes Modell wird dort direkt
   heruntergeladen, danach startet die Transkription von selbst
 - Inkognito-Player für die lokale Audiodatei (WhatsApp erhält keine Wiedergabe-Info)
@@ -33,7 +35,7 @@ GitHub.
 ## Tech-Stack
 
 Kotlin · Jetpack Compose (Material 3) · Room (FTS4) · Hilt · DataStore · Media3
-(ExoPlayer) · WorkManager · whisper.cpp über JNI · minSdk 26, targetSdk 37,
+(ExoPlayer) · WorkManager · whisper.cpp über JNI (Whisper- und Parakeet-API) · minSdk 26, targetSdk 37,
 Release-ABI `arm64-v8a` (Debug zusätzlich `x86_64` für Emulator-Tests).
 
 ## Architektur
@@ -43,7 +45,9 @@ app/src/main/java/dev/fynnjs/transcriber/
 ├── data/         Room, DataStore, Repositories, Download-Worker, Cleanup-Worker
 ├── domain/       Modelle, Repository-Schnittstellen, Use Cases
 ├── audio/        Opus→PCM-Decoder, Resampling, Player-Controller
-├── whisper/      Kotlin-Wrapper um die JNI-Brücke
+├── whisper/      Kotlin-Wrapper um die Whisper-JNI-Brücke
+├── parakeet/     Kotlin-Wrapper um die Parakeet-JNI-Brücke
+├── speech/       Engine-Auswahl, gemeinsame Typen, Fensterplanung und Text-Merge
 ├── service/      Foreground-Service und Transkriptions-Warteschlange
 ├── ui/           Theme, Komponenten, Screens (Verlauf, Detail, Einstellungen, Overlay)
 └── di/           Hilt-Module
@@ -52,10 +56,12 @@ app/src/main/cpp/ CMake + JNI-Brücke zu third_party/whisper.cpp
 
 Ablauf: `ShareReceiverActivity` kopiert den Stream in den app-privaten Speicher, berechnet
 den SHA-256 (Duplikaterkennung), legt einen `HistoryEntry` an und startet den
-`TranscriptionService`. Der Service dekodiert nach 16 kHz mono Float-PCM und übergibt es in
-überlappenden Fenstern an whisper.cpp (kurze Nachrichten in einem Durchgang); jedes Fenster
-rechnet mit whisper.cpp' eigenem 30-s-Encoder-Kontext. Fortschritt, Live-Vorschau und Ergebnis
-landen in Room, das Overlay beobachtet den Eintrag.
+`TranscriptionService`. Der Service dekodiert nach 16 kHz mono Float-PCM und übergibt es an
+die Engine des gewählten Modells: Whisper rechnet in überlappenden Fenstern (kurze Nachrichten
+in einem Durchgang) mit whisper.cpp' eigenem 30-s-Encoder-Kontext, Parakeet rechnet in
+30-s-Fenstern mit 2 s Überlappung ohne festes Padding. Fortschritt, Live-Vorschau und Ergebnis landen in Room, das
+Overlay beobachtet den Eintrag. Beim Wechsel zwischen den Engines wird das jeweils andere
+Modell entladen, damit nie zwei große Modelle gleichzeitig im Speicher liegen.
 
 Details zu Farben, Typografie und Komponenten: [docs/Design_System.md](docs/Design_System.md).
 
@@ -73,7 +79,7 @@ git submodule update --init --recursive
 ./gradlew connectedDebugAndroidTest   # Instrumented-Tests (Gerät/Emulator)
 ```
 
-`WhisperModelComparisonTest` transkribiert eine deutsche Testansage mit allen installierten
+`SpeechModelComparisonTest` transkribiert eine deutsche Testansage mit allen installierten
 Modellen, schreibt Laufzeit und Text je Modell nach `adb logcat -s WhisperCompare` und in
 `model-comparison.txt` im externen App-Ordner; fehlt ein Modell, wird der Lauf übersprungen.
 Die Laufzeiten eines Emulators sind kein Geräte-Benchmark.
@@ -93,14 +99,15 @@ CI-Secrets.
 
 ## Modelle
 
-Die quantisierten ggml-Modelle werden beim ersten Start aus dem offiziellen
-whisper.cpp-Repository (Hugging Face) geladen und per SHA-256 geprüft:
+Die quantisierten ggml-Modelle werden beim ersten Start aus den offiziellen
+Hugging-Face-Repositories von whisper.cpp bzw. ggml-org geladen und per SHA-256 geprüft:
 
 | Modell | Datei | Größe | SHA-256 |
 | --- | --- | --- | --- |
 | base | `ggml-base-q5_1.bin` | 59.707.625 B | `422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898` |
 | small | `ggml-small-q5_1.bin` | 190.085.487 B | `ae85e4a935d7a567bd102fe55afc16bb595bdb618e11b2fc7591bc08120411bb` |
 | large-v3-turbo | `ggml-large-v3-turbo-q5_0.bin` | 574.041.195 B | `394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2` |
+| parakeet-v3 | `ggml-parakeet-tdt-0.6b-v3-q8_0.bin` | 668.757.119 B | `4d64e9e96c2792186d072fde0034df0ad670cf680a2f53069052ead827fd600e` |
 
 Vor jedem Download prüft der Worker den freien Speicher und meldet fehlenden Platz als eigenen
 Fehler; gleichzeitig gestartete Downloads (etwa *small* und *base* im Onboarding) legen den
@@ -112,8 +119,19 @@ multilinguales large-v3 mit destilliertem 4-Schichten-Decoder, deutlich genauere
 damit niemand ungefragt 548 MB lädt; *large-v3-turbo* wird nur nach ausdrücklichem Tippen in
 den Einstellungen geladen.
 
-**Encoder-Kontext bleibt bei whisper.cpp' Standard (`audio_ctx = 0`, volle 30 s).** Eine
-frühere Tempo-Optimierung kürzte den Encoder-Kontext auf die Länge der jeweiligen Datei. Auf
+*Parakeet V3* ist die zweite Engine: NVIDIA Parakeet TDT 0.6B v3, als GGUF vom
+ggml-org-Projekt konvertiert und mit derselben sha256-Prüfung geladen. Das Modell deckt 25
+europäische Sprachen inklusive Deutsch ab, erkennt die Sprache selbst, liefert Interpunktion
+und Großschreibung. Statt Whispers festem 30-s-Padding enkodiert es nur die tatsächlich
+übergebene Fensterlänge, weshalb die 30-s-Fenster mit 2 s Überlappung kaum Zusatzkosten haben.
+Es ist damit der Kompromiss aus Tempo und Genauigkeit, braucht aber
+mit 638 MB den meisten Speicher. Wie *large-v3-turbo* wird es nur nach ausdrücklichem Tippen
+geladen; die Sprachwahl in den Einstellungen gilt nur für Whisper. Die Gewichte stehen unter
+CC BY 4.0, die Namensnennung zeigt die App in den Einstellungen.
+
+**Encoder-Kontext bleibt bei whisper.cpp' Standard (`audio_ctx = 0`, volle 30 s).** Das gilt
+für die Whisper-Modelle; Parakeet skaliert seinen Kontext mit der Eingabe. Eine frühere
+Tempo-Optimierung kürzte den Encoder-Kontext auf die Länge der jeweiligen Datei. Auf
 whisper.cpp 1.9.5 liefert das lückenhafte oder halluzinierte Transkripte („… - The - …“,
 leere sehr kurze Nachrichten), sobald sich der Encoder-Kontext zwischen zwei Aufrufen auf
 derselben Modell-Instanz ändert – und das tun sowohl die Spracherkennung als auch die

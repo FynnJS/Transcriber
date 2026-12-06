@@ -2,24 +2,24 @@ package dev.fynnjs.transcriber.data.model
 
 import android.content.Context
 import android.os.StatFs
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import java.io.File
 import java.security.MessageDigest
 
-/** Filesystem layout for whisper models: filesDir/models/ggml-*.bin. */
+/** Filesystem layout for speech models: filesDir/models/ggml-*.bin. */
 class ModelStorage(context: Context) {
     val directory: File = File(context.filesDir, "models")
 
-    fun file(model: WhisperModel): File = File(directory, model.fileName)
+    fun file(model: SpeechModel): File = File(directory, model.fileName)
 
-    fun partFile(model: WhisperModel): File = File(directory, "${model.fileName}.part")
+    fun partFile(model: SpeechModel): File = File(directory, "${model.fileName}.part")
 
-    fun isPresent(model: WhisperModel): Boolean {
+    fun isPresent(model: SpeechModel): Boolean {
         val file = file(model)
         return file.isFile && file.length() == model.approxBytes
     }
 
-    fun delete(model: WhisperModel) {
+    fun delete(model: SpeechModel) {
         file(model).delete()
         partFile(model).delete()
     }
@@ -31,7 +31,7 @@ class ModelStorage(context: Context) {
     fun directoryReady(): Boolean = directory.isDirectory || directory.mkdirs() || directory.isDirectory
 
     /** True when the volume still has room for the bytes of [model] that are not downloaded yet. */
-    fun hasRoomFor(model: WhisperModel): Boolean {
+    fun hasRoomFor(model: SpeechModel): Boolean {
         val missingBytes = (model.approxBytes - partFile(model).length()).coerceAtLeast(0L)
         return availableBytes() >= missingBytes
     }

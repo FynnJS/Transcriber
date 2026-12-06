@@ -14,7 +14,7 @@ import dev.fynnjs.transcriber.domain.model.ThemeMode
 import dev.fynnjs.transcriber.domain.model.TranscriptionLanguage
 import dev.fynnjs.transcriber.domain.model.TranscriptRetention
 import dev.fynnjs.transcriber.domain.model.UpdateState
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.HistoryRepository
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
 import dev.fynnjs.transcriber.domain.repository.SettingsRepository
@@ -39,7 +39,7 @@ class SettingsViewModel @Inject constructor(
     val settings: StateFlow<AppSettings> = settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
-    val modelStates: StateFlow<Map<WhisperModel, ModelState>> = modelRepository.states
+    val modelStates: StateFlow<Map<SpeechModel, ModelState>> = modelRepository.states
 
     val notificationsEnabled = MutableStateFlow(
         NotificationManagerCompat.from(context).areNotificationsEnabled(),
@@ -55,8 +55,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setTheme(theme) }
     }
 
-    fun setModel(model: WhisperModel) {
-        viewModelScope.launch { settingsRepository.setModel(model) }
+    fun setModel(model: SpeechModel) {
+        viewModelScope.launch {
+            settingsRepository.setModel(model)
+            // A model that is chosen but not on disk would fail the next share; start the
+            // download right away, exactly like the model picker on the detail screen.
+            if (!modelRepository.isReady(model)) modelRepository.download(model)
+        }
     }
 
     fun setLanguage(language: TranscriptionLanguage) {
@@ -85,11 +90,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setSecureScreen(enabled) }
     }
 
-    fun download(model: WhisperModel) {
+    fun download(model: SpeechModel) {
         modelRepository.download(model)
     }
 
-    fun deleteModel(model: WhisperModel) {
+    fun deleteModel(model: SpeechModel) {
         modelRepository.delete(model)
     }
 

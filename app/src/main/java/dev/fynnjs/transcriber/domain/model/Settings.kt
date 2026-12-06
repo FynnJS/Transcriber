@@ -44,7 +44,7 @@ enum class TranscriptRetention(val days: Int?) {
 
 data class AppSettings(
     val theme: ThemeMode = ThemeMode.DARK,
-    val model: WhisperModel = WhisperModel.SMALL,
+    val model: SpeechModel = SpeechModel.SMALL,
     val language: TranscriptionLanguage = TranscriptionLanguage.AUTO,
     val audioRetention: AudioRetention = AudioRetention.DAYS_30,
     val transcriptRetention: TranscriptRetention = TranscriptRetention.NEVER,

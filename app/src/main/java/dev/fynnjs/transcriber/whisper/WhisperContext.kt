@@ -1,16 +1,12 @@
 package dev.fynnjs.transcriber.whisper
 
+import dev.fynnjs.transcriber.speech.TranscriptionException
+import dev.fynnjs.transcriber.speech.TranscriptionResult
+import dev.fynnjs.transcriber.speech.transcriptionThreadCount
 import kotlinx.coroutines.CancellationException
 import java.io.Closeable
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
-
-class WhisperException(message: String, cause: Throwable? = null) : Exception(message, cause)
-
-data class WhisperResult(
-    val text: String,
-    val language: String,
-)
 
 /**
  * Kotlin wrapper around the JNI bridge. A context is not thread-safe; [WhisperEngine]
@@ -28,10 +24,10 @@ class WhisperContext private constructor(private var handle: Long) : Closeable {
         language: String,
         threads: Int,
         onProgress: (Int) -> Unit,
-    ): WhisperResult {
+    ): TranscriptionResult {
         check(handle != 0L) { "Whisper context is closed" }
         if (!libraryAvailable) {
-            throw WhisperException("Whisper native library is not available for this ABI")
+            throw TranscriptionException("Whisper native library is not available for this ABI")
         }
         cancelRequested.set(false)
         val listener = object : ProgressListener {
@@ -42,16 +38,16 @@ class WhisperContext private constructor(private var handle: Long) : Closeable {
         val output = try {
             nativeTranscribe(handle, samples, language, threads, listener)
         } catch (e: UnsatisfiedLinkError) {
-            throw WhisperException("Whisper native library is not available", e)
+            throw TranscriptionException("Whisper native library is not available", e)
         }
         if (output == null) {
             if (cancelRequested.get()) throw CancellationException("Transcription canceled")
-            throw WhisperException("Transcription failed")
+            throw TranscriptionException("Transcription failed")
         }
         if (output.size < 2) {
-            throw WhisperException("Malformed transcription result")
+            throw TranscriptionException("Malformed transcription result")
         }
-        return WhisperResult(text = output[0].trim(), language = output[1])
+        return TranscriptionResult(text = output[0].trim(), language = output[1])
     }
 
     /**
@@ -87,24 +83,21 @@ class WhisperContext private constructor(private var handle: Long) : Closeable {
         /** Blocks while the model is loaded; call from a background dispatcher. */
         fun load(modelFile: File, threads: Int): WhisperContext {
             if (!libraryAvailable) {
-                throw WhisperException("Whisper native library is not available for this ABI")
+                throw TranscriptionException("Whisper native library is not available for this ABI")
             }
             if (!modelFile.isFile) {
-                throw WhisperException("Model file missing")
+                throw TranscriptionException("Model file missing")
             }
             val handle = runCatching { nativeInit(modelFile.absolutePath, threads) }
-                .getOrElse { throw WhisperException("Could not load whisper model", it) }
+                .getOrElse { throw TranscriptionException("Could not load whisper model", it) }
             if (handle == 0L) {
-                throw WhisperException("Could not load whisper model")
+                throw TranscriptionException("Could not load whisper model")
             }
             return WhisperContext(handle)
         }
 
         /** Leaves one core for the UI and system; whisper scales badly past four threads. */
-        internal fun defaultThreadCount(): Int {
-            val cores = Runtime.getRuntime().availableProcessors()
-            return (cores - 1).coerceIn(1, 4)
-        }
+        internal fun defaultThreadCount(): Int = transcriptionThreadCount()
 
         @JvmStatic
         private external fun nativeInit(modelPath: String, threads: Int): Long

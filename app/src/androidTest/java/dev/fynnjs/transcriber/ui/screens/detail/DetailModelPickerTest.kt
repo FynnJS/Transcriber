@@ -11,7 +11,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.fynnjs.transcriber.R
 import dev.fynnjs.transcriber.domain.model.ModelError
 import dev.fynnjs.transcriber.domain.model.ModelState
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.ui.theme.TranscriberTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,7 +26,7 @@ class DetailModelPickerTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private var selected: WhisperModel? = null
+    private var selected: SpeechModel? = null
 
     private fun string(resId: Int) =
         InstrumentationRegistry.getInstrumentation().targetContext.getString(resId)
@@ -35,8 +35,8 @@ class DetailModelPickerTest {
         InstrumentationRegistry.getInstrumentation().targetContext.getString(resId, arg)
 
     private fun showPicker(
-        selectedModel: WhisperModel,
-        states: Map<WhisperModel, ModelState>,
+        selectedModel: SpeechModel,
+        states: Map<SpeechModel, ModelState>,
     ) {
         composeRule.setContent {
             TranscriberTheme(darkTheme = true) {
@@ -53,47 +53,47 @@ class DetailModelPickerTest {
     @Test
     fun theDownloadedModelIsShownAndAnotherModelCanBeChosen() {
         showPicker(
-            selectedModel = WhisperModel.SMALL,
+            selectedModel = SpeechModel.SMALL,
             states = mapOf(
-                WhisperModel.SMALL to ModelState.Ready(File("small.bin")),
-                WhisperModel.BASE to ModelState.NotDownloaded,
+                SpeechModel.SMALL to ModelState.Ready(File("small.bin")),
+                SpeechModel.BASE to ModelState.NotDownloaded,
             ),
         )
         composeRule.onNodeWithText(string(R.string.detail_model_picker)).assertIsDisplayed()
-        composeRule.onNodeWithText(WhisperModel.SMALL.displayName).assertIsDisplayed()
-        composeRule.onNodeWithText(WhisperModel.SMALL.displayName).performClick()
+        composeRule.onNodeWithText(SpeechModel.SMALL.displayName).assertIsDisplayed()
+        composeRule.onNodeWithText(SpeechModel.SMALL.displayName).performClick()
         composeRule.waitForIdle()
 
         composeRule.onAllNodesWithText(string(R.string.settings_model_not_downloaded), substring = true)
-            .assertCountEquals(WhisperModel.entries.size - 1)
-        composeRule.onNodeWithText(WhisperModel.BASE.displayName).performClick()
+            .assertCountEquals(SpeechModel.entries.size - 1)
+        composeRule.onNodeWithText(SpeechModel.BASE.displayName).performClick()
         composeRule.waitForIdle()
 
-        assertEquals(WhisperModel.BASE, selected)
+        assertEquals(SpeechModel.BASE, selected)
     }
 
     @Test
     fun aFailedDownloadCanBeRestartedFromThePicker() {
         showPicker(
-            selectedModel = WhisperModel.BASE,
+            selectedModel = SpeechModel.BASE,
             states = mapOf(
-                WhisperModel.SMALL to ModelState.NotDownloaded,
-                WhisperModel.BASE to ModelState.Failed(ModelError.DOWNLOAD_FAILED),
+                SpeechModel.SMALL to ModelState.NotDownloaded,
+                SpeechModel.BASE to ModelState.Failed(ModelError.DOWNLOAD_FAILED),
             ),
         )
         composeRule.onNodeWithText(string(R.string.settings_model_download)).performClick()
         composeRule.waitForIdle()
 
-        assertEquals(WhisperModel.BASE, selected)
+        assertEquals(SpeechModel.BASE, selected)
     }
 
     @Test
     fun aRunningDownloadShowsItsProgress() {
         showPicker(
-            selectedModel = WhisperModel.BASE,
+            selectedModel = SpeechModel.BASE,
             states = mapOf(
-                WhisperModel.SMALL to ModelState.NotDownloaded,
-                WhisperModel.BASE to ModelState.Downloading(progress = 40),
+                SpeechModel.SMALL to ModelState.NotDownloaded,
+                SpeechModel.BASE to ModelState.Downloading(progress = 40),
             ),
         )
         composeRule.onNodeWithText(string(R.string.settings_model_downloading, 40))

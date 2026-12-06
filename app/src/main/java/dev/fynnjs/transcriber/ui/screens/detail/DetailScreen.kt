@@ -60,7 +60,7 @@ import dev.fynnjs.transcriber.R
 import dev.fynnjs.transcriber.domain.model.HistoryEntry
 import dev.fynnjs.transcriber.domain.model.ModelState
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.ui.components.AudioPlayer
 import dev.fynnjs.transcriber.ui.components.ErrorState
 import dev.fynnjs.transcriber.ui.components.LabelChip
@@ -294,7 +294,7 @@ fun DetailScreen(
                 )
                 Spacer(Modifier.height(12.dp))
                 DetailModelPicker(
-                    selected = WhisperModel.fromId(current.modelUsed),
+                    selected = SpeechModel.fromId(current.modelUsed),
                     states = modelStates,
                     onSelect = viewModel::selectModel,
                 )
@@ -349,7 +349,7 @@ fun DetailScreen(
             Text(
                 text = stringResource(
                     R.string.detail_model_info,
-                    WhisperModel.fromId(current.modelUsed).displayName,
+                    SpeechModel.fromId(current.modelUsed).displayName,
                     languageLabel(current.language),
                 ),
                 style = MaterialTheme.typography.bodySmall,
@@ -374,9 +374,9 @@ fun DetailScreen(
  */
 @Composable
 internal fun DetailModelPicker(
-    selected: WhisperModel,
-    states: Map<WhisperModel, ModelState>,
-    onSelect: (WhisperModel) -> Unit,
+    selected: SpeechModel,
+    states: Map<SpeechModel, ModelState>,
+    onSelect: (SpeechModel) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -398,7 +398,7 @@ internal fun DetailModelPicker(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
             ) {
-                WhisperModel.entries.forEach { model ->
+                SpeechModel.entries.forEach { model ->
                     DropdownMenuItem(
                         text = {
                             Column {

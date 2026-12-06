@@ -16,7 +16,7 @@ import androidx.work.workDataOf
 import dev.fynnjs.transcriber.MainActivity
 import dev.fynnjs.transcriber.R
 import dev.fynnjs.transcriber.domain.model.ModelError
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -37,7 +37,7 @@ class ModelDownloadWorker(
     private val storage = ModelStorage(applicationContext)
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        val model = WhisperModel.fromId(inputData.getString(KEY_MODEL))
+        val model = SpeechModel.fromId(inputData.getString(KEY_MODEL))
         if (!storage.directoryReady()) {
             return@withContext failure(ModelError.NO_SPACE)
         }
@@ -65,7 +65,7 @@ class ModelDownloadWorker(
             text.contains("No space left", ignoreCase = true)
     }
 
-    private suspend fun download(model: WhisperModel): Result {
+    private suspend fun download(model: SpeechModel): Result {
         val target = storage.file(model)
         val part = storage.partFile(model)
 
@@ -142,7 +142,7 @@ class ModelDownloadWorker(
         return Result.success()
     }
 
-    private fun openConnection(model: WhisperModel, offset: Long): HttpURLConnection {
+    private fun openConnection(model: SpeechModel, offset: Long): HttpURLConnection {
         val connection = URL(model.downloadUrl).openConnection() as HttpURLConnection
         connection.instanceFollowRedirects = true
         connection.connectTimeout = 30_000
@@ -194,7 +194,7 @@ class ModelDownloadWorker(
         private const val CHANNEL_ID = "model_download"
         private const val NOTIFICATION_ID = 1001
 
-        fun workName(model: WhisperModel): String = "model-download-${model.id}"
+        fun workName(model: SpeechModel): String = "model-download-${model.id}"
 
         private fun ensureChannel(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

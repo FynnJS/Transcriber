@@ -56,12 +56,13 @@ import dev.fynnjs.transcriber.BuildConfig
 import dev.fynnjs.transcriber.R
 import dev.fynnjs.transcriber.domain.model.AppSettings
 import dev.fynnjs.transcriber.domain.model.AudioRetention
+import dev.fynnjs.transcriber.domain.model.ModelEngine
 import dev.fynnjs.transcriber.domain.model.ModelState
 import dev.fynnjs.transcriber.domain.model.ThemeMode
 import dev.fynnjs.transcriber.domain.model.TranscriptionLanguage
 import dev.fynnjs.transcriber.domain.model.TranscriptRetention
 import dev.fynnjs.transcriber.domain.model.UpdateState
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.ui.components.InfoRow
 import dev.fynnjs.transcriber.ui.components.PrimaryButton
 import dev.fynnjs.transcriber.ui.components.SecondaryButton
@@ -209,7 +210,7 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Spacer(Modifier.height(4.dp))
-                WhisperModel.entries.forEach { model ->
+                SpeechModel.entries.forEach { model ->
                     ModelRow(
                         model = model,
                         active = settings.model == model,
@@ -239,6 +240,14 @@ fun SettingsScreen(
                         selected = settings.language == TranscriptionLanguage.GERMAN,
                         onClick = { viewModel.setLanguage(TranscriptionLanguage.GERMAN) },
                         label = { Text(stringResource(R.string.settings_language_de)) },
+                    )
+                }
+                if (settings.model.engine == ModelEngine.PARAKEET) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.settings_language_parakeet_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
@@ -378,6 +387,12 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+                Text(
+                    text = stringResource(R.string.settings_model_attribution),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
 
             Spacer(Modifier.height(32.dp))
@@ -400,7 +415,7 @@ private fun SettingsCard(content: @Composable () -> Unit) {
 
 @Composable
 private fun ModelRow(
-    model: WhisperModel,
+    model: SpeechModel,
     active: Boolean,
     state: ModelState,
     onSelect: () -> Unit,
@@ -428,9 +443,10 @@ private fun ModelRow(
             }
             Text(
                 text = when (model) {
-                    WhisperModel.SMALL -> stringResource(R.string.settings_model_small_desc)
-                    WhisperModel.BASE -> stringResource(R.string.settings_model_base_desc)
-                    WhisperModel.LARGE_V3_TURBO -> stringResource(R.string.settings_model_turbo_desc)
+                    SpeechModel.SMALL -> stringResource(R.string.settings_model_small_desc)
+                    SpeechModel.BASE -> stringResource(R.string.settings_model_base_desc)
+                    SpeechModel.LARGE_V3_TURBO -> stringResource(R.string.settings_model_turbo_desc)
+                    SpeechModel.PARAKEET_V3 -> stringResource(R.string.settings_model_parakeet_desc)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

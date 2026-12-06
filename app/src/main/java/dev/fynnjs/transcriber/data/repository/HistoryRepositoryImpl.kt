@@ -5,7 +5,7 @@ import dev.fynnjs.transcriber.data.local.HistoryDao
 import dev.fynnjs.transcriber.data.local.HistoryEntryEntity
 import dev.fynnjs.transcriber.domain.model.HistoryEntry
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.HistoryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -54,7 +54,7 @@ class HistoryRepositoryImpl @Inject constructor(
         dao.updatePartialTranscript(id, text?.trim()?.takeIf { it.isNotEmpty() })
     }
 
-    override suspend fun updateModelUsed(id: Long, model: WhisperModel) {
+    override suspend fun updateModelUsed(id: Long, model: SpeechModel) {
         dao.updateModelUsed(id, model.id)
     }
 
@@ -62,7 +62,7 @@ class HistoryRepositoryImpl @Inject constructor(
         id: Long,
         transcript: String?,
         language: String,
-        model: WhisperModel,
+        model: SpeechModel,
         durationMs: Long,
     ) {
         dao.complete(

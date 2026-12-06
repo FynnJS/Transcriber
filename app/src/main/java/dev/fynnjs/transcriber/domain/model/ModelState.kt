@@ -9,7 +9,7 @@ enum class ModelError {
     UNKNOWN,
 }
 
-/** State of one whisper model on disk. */
+/** State of one speech model on disk. */
 sealed interface ModelState {
     data object NotDownloaded : ModelState
 

@@ -10,7 +10,7 @@ import dev.fynnjs.transcriber.data.audio.AudioFileStore
 import dev.fynnjs.transcriber.domain.model.HistoryEntry
 import dev.fynnjs.transcriber.domain.model.ModelState
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.HistoryRepository
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
 import dev.fynnjs.transcriber.service.TranscriptionService
@@ -45,7 +45,7 @@ class DetailViewModel @Inject constructor(
         .map { audioFileStore.resolve(it?.audioPath) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val modelStates: StateFlow<Map<WhisperModel, ModelState>> = modelRepository.states
+    val modelStates: StateFlow<Map<SpeechModel, ModelState>> = modelRepository.states
 
     private val _recentLabels = MutableStateFlow<List<String>>(emptyList())
     val recentLabels: StateFlow<List<String>> = _recentLabels
@@ -70,7 +70,7 @@ class DetailViewModel @Inject constructor(
      * the caller must not report a started transcription.
      */
     fun retry(entry: HistoryEntry): Boolean {
-        val model = WhisperModel.fromId(entry.modelUsed)
+        val model = SpeechModel.fromId(entry.modelUsed)
         if (!modelRepository.isReady(model)) return false
         viewModelScope.launch { startTranscription(entry.id) }
         return true
@@ -82,7 +82,7 @@ class DetailViewModel @Inject constructor(
      * A model that is not on disk yet is downloaded right away; once it is ready the
      * transcription starts on its own, so the user does not have to trigger it again.
      */
-    fun selectModel(model: WhisperModel) {
+    fun selectModel(model: SpeechModel) {
         viewModelScope.launch {
             historyRepository.updateModelUsed(entryId, model)
             autoStartJob?.cancel()

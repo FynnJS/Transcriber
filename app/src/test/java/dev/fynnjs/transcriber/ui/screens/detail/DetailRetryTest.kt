@@ -10,7 +10,7 @@ import dev.fynnjs.transcriber.data.repository.HistoryRepositoryImpl
 import dev.fynnjs.transcriber.domain.model.HistoryEntry
 import dev.fynnjs.transcriber.domain.model.ModelState
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,7 +65,7 @@ class DetailRetryTest {
         audioHash = "hash",
         transcript = null,
         language = "de",
-        modelUsed = WhisperModel.SMALL.id,
+        modelUsed = SpeechModel.SMALL.id,
         status = TranscriptionStatus.FAILED,
         errorMessage = null,
     )
@@ -77,39 +77,39 @@ class DetailRetryTest {
 
     @Test
     fun `retry while the model is downloading reports that nothing started`() {
-        models.mark(WhisperModel.SMALL, ModelState.Downloading(progress = 40))
+        models.mark(SpeechModel.SMALL, ModelState.Downloading(progress = 40))
         assertFalse(viewModel().retry(failedEntry()))
     }
 
     @Test
     fun `retry with a ready model starts the transcription`() {
-        models.mark(WhisperModel.SMALL, ModelState.Ready(File(context.filesDir, "model.bin")))
+        models.mark(SpeechModel.SMALL, ModelState.Ready(File(context.filesDir, "model.bin")))
         assertTrue(viewModel().retry(failedEntry()))
     }
 
     private class FakeModelRepository : ModelRepository {
-        private val state = MutableStateFlow<Map<WhisperModel, ModelState>>(
-            WhisperModel.entries.associateWith { ModelState.NotDownloaded },
+        private val state = MutableStateFlow<Map<SpeechModel, ModelState>>(
+            SpeechModel.entries.associateWith { ModelState.NotDownloaded },
         )
 
-        override val states: StateFlow<Map<WhisperModel, ModelState>> = state
+        override val states: StateFlow<Map<SpeechModel, ModelState>> = state
 
-        fun mark(model: WhisperModel, modelState: ModelState) {
+        fun mark(model: SpeechModel, modelState: ModelState) {
             state.value = state.value + (model to modelState)
         }
 
-        override fun state(model: WhisperModel): ModelState =
+        override fun state(model: SpeechModel): ModelState =
             state.value.getValue(model)
 
-        override fun isReady(model: WhisperModel): Boolean =
+        override fun isReady(model: SpeechModel): Boolean =
             state.value[model]?.isReady ?: false
 
-        override fun modelFile(model: WhisperModel): File = File(model.fileName)
+        override fun modelFile(model: SpeechModel): File = File(model.fileName)
 
         override suspend fun refresh() = Unit
 
-        override fun download(model: WhisperModel) = Unit
+        override fun download(model: SpeechModel) = Unit
 
-        override fun delete(model: WhisperModel) = Unit
+        override fun delete(model: SpeechModel) = Unit
     }
 }

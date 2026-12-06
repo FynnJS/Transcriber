@@ -1,7 +1,7 @@
 package dev.fynnjs.transcriber
 
 import dev.fynnjs.transcriber.domain.model.ModelState
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,12 +21,12 @@ class MainActivityRouteTest {
 
     @Test
     fun startsOnHistoryWithTheDefaultModel() {
-        assertEquals(Routes.HISTORY, initialRoute(FakeModelRepository(ready = setOf(WhisperModel.SMALL))))
+        assertEquals(Routes.HISTORY, initialRoute(FakeModelRepository(ready = setOf(SpeechModel.SMALL))))
     }
 
     @Test
     fun startsOnHistoryWhenOnlyADifferentModelIsReady() {
-        assertEquals(Routes.HISTORY, initialRoute(FakeModelRepository(ready = setOf(WhisperModel.BASE))))
+        assertEquals(Routes.HISTORY, initialRoute(FakeModelRepository(ready = setOf(SpeechModel.BASE))))
     }
 
     @Test
@@ -49,26 +49,26 @@ class MainActivityRouteTest {
         assertFalse(notificationOnboardingNeeded(sdkInt = 32, permissionGranted = false, alreadyShown = false))
     }
 
-    private class FakeModelRepository(private val ready: Set<WhisperModel>) : ModelRepository {
+    private class FakeModelRepository(private val ready: Set<SpeechModel>) : ModelRepository {
 
         private val modelStates = MutableStateFlow(
-            WhisperModel.entries.associateWith { model ->
+            SpeechModel.entries.associateWith { model ->
                 if (model in ready) ModelState.Ready(File(model.fileName)) else ModelState.NotDownloaded
             },
         )
 
-        override val states: StateFlow<Map<WhisperModel, ModelState>> = modelStates.asStateFlow()
+        override val states: StateFlow<Map<SpeechModel, ModelState>> = modelStates.asStateFlow()
 
-        override fun state(model: WhisperModel): ModelState = modelStates.value.getValue(model)
+        override fun state(model: SpeechModel): ModelState = modelStates.value.getValue(model)
 
-        override fun isReady(model: WhisperModel): Boolean = model in ready
+        override fun isReady(model: SpeechModel): Boolean = model in ready
 
-        override fun modelFile(model: WhisperModel): File = File(model.fileName)
+        override fun modelFile(model: SpeechModel): File = File(model.fileName)
 
         override suspend fun refresh() = Unit
 
-        override fun download(model: WhisperModel) = Unit
+        override fun download(model: SpeechModel) = Unit
 
-        override fun delete(model: WhisperModel) = Unit
+        override fun delete(model: SpeechModel) = Unit
     }
 }

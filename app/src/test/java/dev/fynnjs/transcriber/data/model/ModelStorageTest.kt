@@ -2,7 +2,7 @@ package dev.fynnjs.transcriber.data.model
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -71,17 +71,17 @@ class ModelStorageTest {
         assertTrue(storage.directoryReady())
         ShadowStatFs.registerStats(storage.directory.path, 1000, 1000, 1)
 
-        assertFalse(storage.hasRoomFor(WhisperModel.SMALL))
+        assertFalse(storage.hasRoomFor(SpeechModel.SMALL))
     }
 
     @Test
     fun hasRoomForIgnoresBytesThatAreAlreadyDownloaded() {
         assertTrue(storage.directoryReady())
         ShadowStatFs.registerStats(storage.directory.path, 1000, 1000, 1)
-        RandomAccessFile(storage.partFile(WhisperModel.BASE), "rw").use {
-            it.setLength(WhisperModel.BASE.approxBytes)
+        RandomAccessFile(storage.partFile(SpeechModel.BASE), "rw").use {
+            it.setLength(SpeechModel.BASE.approxBytes)
         }
 
-        assertTrue(storage.hasRoomFor(WhisperModel.BASE))
+        assertTrue(storage.hasRoomFor(SpeechModel.BASE))
     }
 }

@@ -2,7 +2,7 @@ package dev.fynnjs.transcriber.domain.repository
 
 import dev.fynnjs.transcriber.domain.model.HistoryEntry
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -37,13 +37,13 @@ interface HistoryRepository {
     suspend fun updatePartialTranscript(id: Long, text: String?)
 
     /** Chooses the model for the next transcription of this entry. */
-    suspend fun updateModelUsed(id: Long, model: WhisperModel)
+    suspend fun updateModelUsed(id: Long, model: SpeechModel)
 
     suspend fun complete(
         id: Long,
         transcript: String?,
         language: String,
-        model: WhisperModel,
+        model: SpeechModel,
         durationMs: Long,
     )
 

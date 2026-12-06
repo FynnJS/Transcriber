@@ -5,7 +5,7 @@ import dev.fynnjs.transcriber.domain.model.AudioRetention
 import dev.fynnjs.transcriber.domain.model.ThemeMode
 import dev.fynnjs.transcriber.domain.model.TranscriptionLanguage
 import dev.fynnjs.transcriber.domain.model.TranscriptRetention
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
@@ -16,7 +16,7 @@ interface SettingsRepository {
 
     suspend fun setTheme(theme: ThemeMode)
 
-    suspend fun setModel(model: WhisperModel)
+    suspend fun setModel(model: SpeechModel)
 
     suspend fun setLanguage(language: TranscriptionLanguage)
 
