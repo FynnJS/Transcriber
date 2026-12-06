@@ -13,7 +13,7 @@ import dev.fynnjs.transcriber.data.audio.AudioImportError
 import dev.fynnjs.transcriber.data.audio.AudioImportException
 import dev.fynnjs.transcriber.domain.model.HistoryEntry
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.HistoryRepository
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
 import dev.fynnjs.transcriber.domain.repository.SettingsRepository
@@ -97,7 +97,7 @@ class ShareViewModel @Inject constructor(
         viewModelScope.launch {
             val id = entryId
             val entry = historyRepository.get(id) ?: return@launch
-            val model = WhisperModel.fromId(entry.modelUsed)
+            val model = SpeechModel.fromId(entry.modelUsed)
             if (!modelRepository.isReady(model)) return@launch
             duplicate.value = false
             historyRepository.updateStatus(id, TranscriptionStatus.QUEUED)
@@ -172,7 +172,7 @@ class ShareViewModel @Inject constructor(
                     // it disappeared); stop spinning instead of waiting forever.
                     ShareUiState.Failed(ShareError.MISSING)
                 } else {
-                    val model = WhisperModel.fromId(entry.modelUsed)
+                    val model = SpeechModel.fromId(entry.modelUsed)
                     ShareUiState.Ready(
                         entry = entry,
                         duplicate = isDuplicate,

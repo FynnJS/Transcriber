@@ -23,7 +23,7 @@ import androidx.navigation.navArgument
 import dagger.hilt.android.AndroidEntryPoint
 import dev.fynnjs.transcriber.domain.model.ThemeMode
 import dev.fynnjs.transcriber.domain.model.UpdateState
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.HistoryRepository
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
 import dev.fynnjs.transcriber.domain.repository.SettingsRepository
@@ -193,7 +193,7 @@ class MainActivity : FragmentActivity() {
  * deleted Small back to the download screen after the activity was recreated.
  */
 internal fun initialRoute(modelRepository: ModelRepository): String =
-    if (WhisperModel.entries.any { modelRepository.isReady(it) }) Routes.HISTORY else Routes.ONBOARDING
+    if (SpeechModel.entries.any { modelRepository.isReady(it) }) Routes.HISTORY else Routes.ONBOARDING
 
 /**
  * Android 13 and newer ask for the notification permission at runtime. The explainer runs once

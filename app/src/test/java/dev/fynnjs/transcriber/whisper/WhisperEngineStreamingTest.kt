@@ -1,5 +1,7 @@
 package dev.fynnjs.transcriber.whisper
 
+import dev.fynnjs.transcriber.speech.TranscriptionException
+import dev.fynnjs.transcriber.speech.TranscriptionResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -30,7 +32,7 @@ class WhisperEngineStreamingTest {
                 windowSizes += window.size
                 onWindowProgress(50)
                 onWindowProgress(99)
-                WhisperResult(text = words[windowSizes.size - 1], language = "de")
+                TranscriptionResult(text = words[windowSizes.size - 1], language = "de")
             },
         )
 
@@ -56,7 +58,7 @@ class WhisperEngineStreamingTest {
             onPartial = { previews += it },
             isCancelled = { false },
             transcribeWindow = { _, _, _ ->
-                WhisperResult(text = "Kurze Nachricht", language = "de")
+                TranscriptionResult(text = "Kurze Nachricht", language = "de")
             },
         )
 
@@ -77,7 +79,7 @@ class WhisperEngineStreamingTest {
                 isCancelled = { true },
                 transcribeWindow = { _, _, _ ->
                     calls++
-                    WhisperResult(text = "Text", language = "de")
+                    TranscriptionResult(text = "Text", language = "de")
                 },
             )
         }.exceptionOrNull()
@@ -95,10 +97,10 @@ class WhisperEngineStreamingTest {
                 onProgress = {},
                 onPartial = {},
                 isCancelled = { false },
-                transcribeWindow = { _, _, _ -> WhisperResult(text = "", language = "de") },
+                transcribeWindow = { _, _, _ -> TranscriptionResult(text = "", language = "de") },
             )
         }.exceptionOrNull()
 
-        assertTrue(failure is WhisperException)
+        assertTrue(failure is TranscriptionException)
     }
 }

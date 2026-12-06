@@ -7,7 +7,7 @@ import dev.fynnjs.transcriber.data.audio.AudioFileStore
 import dev.fynnjs.transcriber.domain.model.HistoryEntry
 import dev.fynnjs.transcriber.domain.model.ModelState
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.HistoryRepository
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
 import kotlinx.coroutines.Dispatchers
@@ -53,12 +53,12 @@ class DetailModelSelectionTest {
 
     @Test
     fun `a downloaded model is stored for the entry without a download`() = runTest {
-        models.mark(WhisperModel.BASE, ModelState.Ready(File(context.filesDir, "base.bin")))
+        models.mark(SpeechModel.BASE, ModelState.Ready(File(context.filesDir, "base.bin")))
         val repository = FakeHistoryRepository(entry())
 
-        viewModel(repository).selectModel(WhisperModel.BASE)
+        viewModel(repository).selectModel(SpeechModel.BASE)
 
-        assertEquals(WhisperModel.BASE.id, repository.modelUsed)
+        assertEquals(SpeechModel.BASE.id, repository.modelUsed)
         assertTrue(models.downloads.isEmpty())
         assertTrue(repository.statuses.isEmpty())
     }
@@ -67,10 +67,10 @@ class DetailModelSelectionTest {
     fun `a missing model is downloaded for the entry`() = runTest {
         val repository = FakeHistoryRepository(entry())
 
-        viewModel(repository).selectModel(WhisperModel.BASE)
+        viewModel(repository).selectModel(SpeechModel.BASE)
 
-        assertEquals(WhisperModel.BASE.id, repository.modelUsed)
-        assertEquals(listOf(WhisperModel.BASE), models.downloads)
+        assertEquals(SpeechModel.BASE.id, repository.modelUsed)
+        assertEquals(listOf(SpeechModel.BASE), models.downloads)
         assertTrue("transcription started before the download finished", repository.statuses.isEmpty())
     }
 
@@ -78,8 +78,8 @@ class DetailModelSelectionTest {
     fun `the transcription starts on its own once the model is ready`() = runTest {
         val repository = FakeHistoryRepository(entry())
 
-        viewModel(repository).selectModel(WhisperModel.BASE)
-        models.mark(WhisperModel.BASE, ModelState.Ready(File(context.filesDir, "base.bin")))
+        viewModel(repository).selectModel(SpeechModel.BASE)
+        models.mark(SpeechModel.BASE, ModelState.Ready(File(context.filesDir, "base.bin")))
 
         assertEquals(listOf(TranscriptionStatus.QUEUED), repository.statuses)
     }
@@ -88,8 +88,8 @@ class DetailModelSelectionTest {
     fun `a finished entry is not transcribed again after the download`() = runTest {
         val repository = FakeHistoryRepository(entry(status = TranscriptionStatus.DONE))
 
-        viewModel(repository).selectModel(WhisperModel.BASE)
-        models.mark(WhisperModel.BASE, ModelState.Ready(File(context.filesDir, "base.bin")))
+        viewModel(repository).selectModel(SpeechModel.BASE)
+        models.mark(SpeechModel.BASE, ModelState.Ready(File(context.filesDir, "base.bin")))
 
         assertTrue(repository.statuses.isEmpty())
     }
@@ -111,7 +111,7 @@ class DetailModelSelectionTest {
         audioHash = "hash",
         transcript = null,
         language = "de",
-        modelUsed = WhisperModel.SMALL.id,
+        modelUsed = SpeechModel.SMALL.id,
         status = status,
     )
 
@@ -145,7 +145,7 @@ class DetailModelSelectionTest {
 
         override suspend fun updatePartialTranscript(id: Long, text: String?) = Unit
 
-        override suspend fun updateModelUsed(id: Long, model: WhisperModel) {
+        override suspend fun updateModelUsed(id: Long, model: SpeechModel) {
             modelUsed = model.id
             state.value = state.value.copy(modelUsed = model.id)
         }
@@ -154,7 +154,7 @@ class DetailModelSelectionTest {
             id: Long,
             transcript: String?,
             language: String,
-            model: WhisperModel,
+            model: SpeechModel,
             durationMs: Long,
         ) = Unit
 
@@ -182,31 +182,31 @@ class DetailModelSelectionTest {
     }
 
     private class FakeModelRepository : ModelRepository {
-        private val state = MutableStateFlow<Map<WhisperModel, ModelState>>(
-            WhisperModel.entries.associateWith { ModelState.NotDownloaded },
+        private val state = MutableStateFlow<Map<SpeechModel, ModelState>>(
+            SpeechModel.entries.associateWith { ModelState.NotDownloaded },
         )
-        val downloads = mutableListOf<WhisperModel>()
+        val downloads = mutableListOf<SpeechModel>()
 
-        override val states: StateFlow<Map<WhisperModel, ModelState>> = state
+        override val states: StateFlow<Map<SpeechModel, ModelState>> = state
 
-        fun mark(model: WhisperModel, modelState: ModelState) {
+        fun mark(model: SpeechModel, modelState: ModelState) {
             state.value = state.value + (model to modelState)
         }
 
-        override fun state(model: WhisperModel): ModelState = state.value.getValue(model)
+        override fun state(model: SpeechModel): ModelState = state.value.getValue(model)
 
-        override fun isReady(model: WhisperModel): Boolean =
+        override fun isReady(model: SpeechModel): Boolean =
             state.value[model]?.isReady ?: false
 
-        override fun modelFile(model: WhisperModel): File = File(model.fileName)
+        override fun modelFile(model: SpeechModel): File = File(model.fileName)
 
         override suspend fun refresh() = Unit
 
-        override fun download(model: WhisperModel) {
+        override fun download(model: SpeechModel) {
             downloads += model
         }
 
-        override fun delete(model: WhisperModel) = Unit
+        override fun delete(model: SpeechModel) = Unit
     }
 
     private companion object {

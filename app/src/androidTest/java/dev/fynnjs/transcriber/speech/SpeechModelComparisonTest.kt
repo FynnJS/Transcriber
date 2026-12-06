@@ -1,4 +1,4 @@
-package dev.fynnjs.transcriber.whisper
+package dev.fynnjs.transcriber.speech
 
 import android.content.Context
 import android.util.Log
@@ -8,7 +8,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.fynnjs.transcriber.audio.AudioDecoder
 import dev.fynnjs.transcriber.audio.PcmAudio
 import dev.fynnjs.transcriber.data.model.ModelStorage
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
+import dev.fynnjs.transcriber.parakeet.ParakeetEngine
+import dev.fynnjs.transcriber.whisper.WhisperEngine
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,7 +27,7 @@ import java.io.File
  * Models must be present in `files/models` (downloaded by the app or pushed before the run).
  */
 @RunWith(AndroidJUnit4::class)
-class WhisperModelComparisonTest {
+class SpeechModelComparisonTest {
 
     @Test
     fun comparesEveryInstalledModelOnGermanSpeech(): Unit = runBlocking {
@@ -34,14 +36,14 @@ class WhisperModelComparisonTest {
         val audio = germanAudio(context)
         val report = StringBuilder("audio=${audio.durationMs}ms samples=${audio.samples.size}\n")
 
-        for (model in WhisperModel.entries) {
+        for (model in SpeechModel.entries) {
             val file = storage.file(model)
             assumeTrue("${model.id} not installed, skipping", file.isFile)
 
             assertEquals("${model.id} size", model.approxBytes, file.length())
             assertEquals("${model.id} checksum", model.sha256, storage.sha256(file))
 
-            val engine = WhisperEngine()
+            val engine = SpeechEngine(WhisperEngine(), ParakeetEngine())
             val cold = measure(engine, model, file, audio)
             val warm = measure(engine, model, file, audio)
             engine.close()
@@ -62,8 +64,8 @@ class WhisperModelComparisonTest {
     }
 
     private suspend fun measure(
-        engine: WhisperEngine,
-        model: WhisperModel,
+        engine: SpeechEngine,
+        model: SpeechModel,
         file: File,
         audio: PcmAudio,
     ): Run {

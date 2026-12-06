@@ -70,6 +70,7 @@ target_link_options(transcriber_whisper PRIVATE -Wl,--gc-sections)
 
 target_link_libraries(transcriber_whisper
     whisper
+    parakeet
     log
     android
     dl

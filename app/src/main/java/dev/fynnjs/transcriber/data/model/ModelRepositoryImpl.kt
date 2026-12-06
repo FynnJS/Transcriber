@@ -10,7 +10,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import dev.fynnjs.transcriber.domain.model.ModelError
 import dev.fynnjs.transcriber.domain.model.ModelState
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -36,27 +36,27 @@ class ModelRepositoryImpl @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val _states = MutableStateFlow(scanDisk())
 
-    override val states: StateFlow<Map<WhisperModel, ModelState>> = _states.asStateFlow()
+    override val states: StateFlow<Map<SpeechModel, ModelState>> = _states.asStateFlow()
 
     init {
-        WhisperModel.entries.forEach { model -> observeWork(model) }
+        SpeechModel.entries.forEach { model -> observeWork(model) }
     }
 
-    override fun state(model: WhisperModel): ModelState =
+    override fun state(model: SpeechModel): ModelState =
         _states.value[model] ?: ModelState.NotDownloaded
 
     // The file on disk is the only reliable source: WorkManager keeps records of replaced
     // downloads, so a cached failure must never make a present model look unavailable (the
     // start destination would otherwise fall back to onboarding).
-    override fun isReady(model: WhisperModel): Boolean = storage.isPresent(model)
+    override fun isReady(model: SpeechModel): Boolean = storage.isPresent(model)
 
-    override fun modelFile(model: WhisperModel): File = storage.file(model)
+    override fun modelFile(model: SpeechModel): File = storage.file(model)
 
     override suspend fun refresh() {
         _states.value = scanDisk()
     }
 
-    override fun download(model: WhisperModel) {
+    override fun download(model: SpeechModel) {
         if (isReady(model)) return
         if (state(model) is ModelState.Downloading) return
 
@@ -79,13 +79,13 @@ class ModelRepositoryImpl @Inject constructor(
         )
     }
 
-    override fun delete(model: WhisperModel) {
+    override fun delete(model: SpeechModel) {
         workManager.cancelUniqueWork(ModelDownloadWorker.workName(model))
         storage.delete(model)
         _states.update { it + (model to ModelState.NotDownloaded) }
     }
 
-    private fun observeWork(model: WhisperModel) {
+    private fun observeWork(model: SpeechModel) {
         scope.launch {
             workManager.getWorkInfosForUniqueWorkFlow(ModelDownloadWorker.workName(model))
                 .collect { infos ->
@@ -95,14 +95,14 @@ class ModelRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun setState(model: WhisperModel, state: ModelState) {
+    private fun setState(model: SpeechModel, state: ModelState) {
         _states.update { it + (model to state) }
     }
 
-    private fun scanDisk(): Map<WhisperModel, ModelState> =
-        WhisperModel.entries.associateWith { diskState(it) }
+    private fun scanDisk(): Map<SpeechModel, ModelState> =
+        SpeechModel.entries.associateWith { diskState(it) }
 
-    private fun diskState(model: WhisperModel): ModelState {
+    private fun diskState(model: SpeechModel): ModelState {
         val file = storage.file(model)
         if (!file.isFile) return ModelState.NotDownloaded
         if (file.length() != model.approxBytes) return ModelState.Failed(ModelError.CHECKSUM_MISMATCH)

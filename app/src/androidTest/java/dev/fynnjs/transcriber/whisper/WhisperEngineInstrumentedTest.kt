@@ -5,7 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.fynnjs.transcriber.audio.AudioDecoder
 import dev.fynnjs.transcriber.audio.PcmAudio
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -29,7 +29,7 @@ class WhisperEngineInstrumentedTest {
         val progress = AtomicBoolean(false)
         val engine = WhisperEngine()
         val result = engine.transcribe(
-            model = WhisperModel.BASE,
+            model = SpeechModel.BASE,
             modelFile = modelFile,
             audio = audio,
             language = "en",
@@ -57,7 +57,7 @@ class WhisperEngineInstrumentedTest {
         val partials = mutableListOf<String>()
         val engine = WhisperEngine()
         val result = engine.transcribe(
-            model = WhisperModel.BASE,
+            model = SpeechModel.BASE,
             modelFile = modelFile,
             audio = longAudio,
             language = "en",
@@ -73,7 +73,7 @@ class WhisperEngineInstrumentedTest {
 
     private fun requireBaseModel(): File {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val modelFile = File(context.filesDir, "models/${WhisperModel.BASE.fileName}")
+        val modelFile = File(context.filesDir, "models/${SpeechModel.BASE.fileName}")
         assumeTrue("Base model not installed, skipping native test", modelFile.isFile)
         return modelFile
     }

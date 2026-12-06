@@ -52,9 +52,9 @@ die Secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_AL
 ## 2. Vorbereitung auf dem Gerät
 
 - [ ] Gerät entsperrt, mindestens ein Fingerabdruck/Gesicht registriert (Einstellungen → Sicherheit).
-- [ ] Genug Speicher: Modell 182 MB (Small), optional 57 MB (Base) und 548 MB (large-v3-turbo), mit allen Modellen zusammen rund 787 MB.
-- [ ] WLAN aktiv, App einmal starten, Onboarding abschließen, Modell laden lassen (optional „Auch Base-Modell laden“ aktivieren → beide Modelle werden geladen, der Hinweistext und die Schaltfläche zeigen dann zusammen 239 MB).
-- [ ] Nach dem Onboarding in den Einstellungen prüfen: Base steht als „Bereit“, falls die Option gewählt wurde.
+- [ ] Genug Speicher: Modell 182 MB (Small), optional 57 MB (Base), 548 MB (large-v3-turbo) und 638 MB (Parakeet V3), mit allen Modellen zusammen rund 1,4 GB.
+- [ ] WLAN aktiv, App einmal starten, Onboarding abschließen, Modell laden lassen: entweder Small (182 MB, Standard) oder Parakeet V3 (638 MB, „Empfohlen“) als Startmodell wählen, optional „Auch Base-Modell laden“ (dann zusammen 239 MB); der Hinweistext und die Schaltfläche zeigen die gewählte Summe.
+- [ ] Nach dem Onboarding in den Einstellungen prüfen: das gewählte Startmodell ist aktiv, Parakeet V3 steht als „Bereit“ und Base ebenfalls, falls die Option gewählt wurde.
 - [ ] Eine Sprachnachricht über WhatsApp teilen → Transkript erscheint im Overlay (Basisfall).
 
 ## 3. Biometrie-App-Sperre
@@ -106,8 +106,11 @@ Einstellungen → Aufbewahrung (Audio löschen / Transkript löschen).
 - [ ] Update von der vorherigen App-Version mit gefülltem Verlauf installieren → Datenbank-Migration läuft, alle Einträge und ihre Transkripte bleiben erhalten.
 - [ ] Einstellungen → **Bildschirmfotos verhindern**: Screenshot über die Systemfunktion → schwarzes Bild; wieder ausschalten → Screenshot funktioniert.
 - [ ] App-Icon auf Homescreen und in den App-Infos prüfen: neues Logo, runde Maske schneidet die Sprechblase nicht an.
-- [ ] Modellwechsel Small ↔ Base ↔ large-v3-turbo auf dem Gerät (Download, Umschalten, neue Transkription, alter Eintrag behält sein Modell).
+- [ ] Modellwechsel Small ↔ Parakeet V3 ↔ Base ↔ large-v3-turbo auf dem Gerät (Download, Umschalten, neue Transkription, alter Eintrag behält sein Modell); die Auswahl eines noch nicht geladenen Modells startet den Download sofort.
 - [ ] large-v3-turbo in den Einstellungen herunterladen (nur nach ausdrücklichem Tippen, ca. 548 MB), als aktives Modell wählen und eine deutsche Nachricht transkribieren → Transkript erscheint, der alte Eintrag behält sein bisheriges Modell.
+- [ ] Parakeet V3 in den Einstellungen herunterladen (ca. 638 MB), als aktives Modell wählen und eine deutsche Nachricht transkribieren → Transkript mit Interpunktion erscheint, die Sprachwahl zeigt den Hinweis „Parakeet erkennt die Sprache automatisch“, und der alte Eintrag behält sein bisheriges Modell.
+- [ ] Nach einem Wechsel Parakeet → Small → Parakeet jeweils eine Nachricht transkribieren → beide Engines liefern Text, die App stürzt nicht ab und der Speicher bleibt frei (nacheinander geladene Modelle).
+- [ ] Parakeet löschen, während es das aktive Modell ist → Löschen ist gesperrt bzw. erst nach Auswahl eines anderen Modells möglich; danach ist die Datei aus `files/models` entfernt.
 - [ ] Einstellungen bei 200 % Systemschrift und ca. 320 dp Breite prüfen → Aufbewahrungszeilen bleiben lesbar und brechen nicht mitten im Wort um.
 - [ ] App-Sprache/Theme umschalten und App neu starten → Einstellungen bleiben erhalten.
 - [ ] Flugmodus: Transkription funktioniert weiterhin (nur Modelldownload und Update-Check brauchen Netz).

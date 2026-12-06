@@ -21,12 +21,12 @@ import dev.fynnjs.transcriber.domain.model.AudioRetention
 import dev.fynnjs.transcriber.domain.model.HistoryEntry
 import dev.fynnjs.transcriber.domain.model.TranscriptionLanguage
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.HistoryRepository
 import dev.fynnjs.transcriber.domain.repository.ModelRepository
 import dev.fynnjs.transcriber.domain.repository.SettingsRepository
-import dev.fynnjs.transcriber.whisper.WhisperEngine
-import dev.fynnjs.transcriber.whisper.WhisperException
+import dev.fynnjs.transcriber.speech.SpeechEngine
+import dev.fynnjs.transcriber.speech.TranscriptionException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,7 +54,7 @@ class TranscriptionService : Service() {
 
     @Inject lateinit var audioDecoder: AudioDecoder
 
-    @Inject lateinit var whisperEngine: WhisperEngine
+    @Inject lateinit var speechEngine: SpeechEngine
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val processing = AtomicBoolean(false)
@@ -77,7 +77,7 @@ class TranscriptionService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        whisperEngine.cancel()
+        speechEngine.cancel()
         scope.cancel()
         super.onDestroy()
     }
@@ -93,6 +93,10 @@ class TranscriptionService : Service() {
                 processEntry(entry)
             }
         } finally {
+            // Free the contexts while `processing` still blocks a second queue run, so no new
+            // transcription can start on a context that is being closed. A 638 MB Parakeet
+            // context must not stay resident while the service sleeps.
+            speechEngine.close()
             processing.set(false)
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -104,7 +108,7 @@ class TranscriptionService : Service() {
         updateNotification(0)
 
         try {
-            val model = WhisperModel.fromId(entry.modelUsed)
+            val model = SpeechModel.fromId(entry.modelUsed)
             if (!modelRepository.isReady(model)) {
                 fail(entry, getString(R.string.error_model_missing))
                 return
@@ -119,7 +123,7 @@ class TranscriptionService : Service() {
             val language = TranscriptionLanguage.fromCode(entry.language)
             var lastPersisted = -1
 
-            val result = whisperEngine.transcribe(
+            val result = speechEngine.transcribe(
                 model = model,
                 modelFile = modelRepository.modelFile(model),
                 audio = pcm,
@@ -156,7 +160,7 @@ class TranscriptionService : Service() {
             throw e
         } catch (e: AudioDecodingException) {
             fail(entry, getString(R.string.error_decode_failed))
-        } catch (e: WhisperException) {
+        } catch (e: TranscriptionException) {
             val message = if (!dev.fynnjs.transcriber.whisper.WhisperContext.libraryAvailable) {
                 getString(R.string.error_native_unsupported)
             } else {

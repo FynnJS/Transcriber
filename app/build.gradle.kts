@@ -89,9 +89,8 @@ android {
         // ggml loads its arm64 CPU backend libraries by path at runtime; compressed libraries
         // inside the APK cannot be opened that way.
         jniLibs.useLegacyPackaging = true
-        // whisper.cpp builds its Parakeet API as a separate shared library; the app only
-        // transcribes with whisper and does not need it.
-        jniLibs.excludes += "**/libparakeet.so"
+        // Both engines live in libtranscriber_whisper; arm64 additionally ships the ggml CPU
+        // backends and the shared whisper/parakeet libraries they are linked against.
         resources.excludes += setOf(
             "/META-INF/{AL2.0,LGPL2.1}",
             "/META-INF/LICENSE*",

@@ -13,7 +13,7 @@ import dev.fynnjs.transcriber.domain.model.AudioRetention
 import dev.fynnjs.transcriber.domain.model.ThemeMode
 import dev.fynnjs.transcriber.domain.model.TranscriptionLanguage
 import dev.fynnjs.transcriber.domain.model.TranscriptRetention
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -41,7 +41,7 @@ class SettingsRepositoryImpl @Inject constructor(
             AppSettings(
                 theme = runCatching { ThemeMode.valueOf(prefs[Keys.THEME] ?: ThemeMode.DARK.name) }
                     .getOrDefault(ThemeMode.DARK),
-                model = WhisperModel.fromId(prefs[Keys.MODEL]),
+                model = SpeechModel.fromId(prefs[Keys.MODEL]),
                 language = TranscriptionLanguage.fromCode(prefs[Keys.LANGUAGE] ?: TranscriptionLanguage.AUTO.code),
                 audioRetention = AudioRetention.fromName(prefs[Keys.AUDIO_RETENTION]),
                 transcriptRetention = TranscriptRetention.fromName(prefs[Keys.TRANSCRIPT_RETENTION]),
@@ -54,7 +54,7 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setTheme(theme: ThemeMode) = edit { it[Keys.THEME] = theme.name }
 
-    override suspend fun setModel(model: WhisperModel) = edit { it[Keys.MODEL] = model.id }
+    override suspend fun setModel(model: SpeechModel) = edit { it[Keys.MODEL] = model.id }
 
     override suspend fun setLanguage(language: TranscriptionLanguage) =
         edit { it[Keys.LANGUAGE] = language.code }

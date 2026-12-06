@@ -36,7 +36,8 @@
 
 ## Architekturregeln
 
-- Schichten: `ui → domain ← data`, `service` nutzt `domain`/`audio`/`whisper`.
+- Schichten: `ui → domain ← data`, `service` nutzt `domain`/`audio`/`speech`
+  (Whisper- und Parakeet-Engine).
   Die UI spricht ausschließlich mit Repositories/ViewModels, nie direkt mit Room.
 - `HistoryRepository` ist die einzige Schnittstelle für Verlaufseinträge.
 - Hilt für DI, Konstruktor-Injection, keine Service-Locator.
@@ -66,7 +67,8 @@ Lauf mehr aus. Er braucht weiterhin die Secrets `RELEASE_KEYSTORE_BASE64`,
 nicht committet; der Daemon nutzt die lokal installierte JDK.
 
 NDK 28.2 und CMake 3.22 sind über die SDK-Installation vorhanden. whisper.cpp liegt als
-Submodule unter `third_party/whisper.cpp` (gepinnt); `*.bin`-Modelle sind nie eingecheckt.
+Submodule unter `third_party/whisper.cpp` (gepinnt, mit Whisper- und Parakeet-API);
+`*.bin`-Modelle sind nie eingecheckt.
 
 ## Sicherheit
 

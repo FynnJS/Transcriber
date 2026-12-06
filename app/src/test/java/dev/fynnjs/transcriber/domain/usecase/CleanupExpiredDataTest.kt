@@ -13,7 +13,7 @@ import dev.fynnjs.transcriber.domain.model.ThemeMode
 import dev.fynnjs.transcriber.domain.model.TranscriptionLanguage
 import dev.fynnjs.transcriber.domain.model.TranscriptionStatus
 import dev.fynnjs.transcriber.domain.model.TranscriptRetention
-import dev.fynnjs.transcriber.domain.model.WhisperModel
+import dev.fynnjs.transcriber.domain.model.SpeechModel
 import dev.fynnjs.transcriber.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -159,7 +159,7 @@ class CleanupExpiredDataTest {
         override val settings: StateFlow<AppSettings> = state
         override suspend fun current(): AppSettings = state.value
         override suspend fun setTheme(theme: ThemeMode) = Unit
-        override suspend fun setModel(model: WhisperModel) = Unit
+        override suspend fun setModel(model: SpeechModel) = Unit
         override suspend fun setLanguage(language: TranscriptionLanguage) = Unit
         override suspend fun setAudioRetention(retention: AudioRetention) = Unit
         override suspend fun setTranscriptRetention(retention: TranscriptRetention) = Unit

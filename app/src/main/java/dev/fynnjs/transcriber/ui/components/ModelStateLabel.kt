@@ -6,7 +6,7 @@ import dev.fynnjs.transcriber.R
 import dev.fynnjs.transcriber.domain.model.ModelError
 import dev.fynnjs.transcriber.domain.model.ModelState
 
-/** Short label for the state of a whisper model on disk. */
+/** Short label for the state of a speech model on disk. */
 @Composable
 fun modelStateLabel(state: ModelState): String = when (state) {
     is ModelState.Ready -> stringResource(R.string.settings_model_ready)
